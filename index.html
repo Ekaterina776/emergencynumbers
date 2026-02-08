@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Выбери правильно!</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(to bottom, #e3f2fd, #bbdefb);
+            color: #111;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            transition: background 1s ease;
+        }
+        #game-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            position: relative;
+            min-height: 700px;
+        }
+        h1 {
+            color: #1565c0;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .main-content {
+            display: flex;
+            gap: 30px;
+            position: relative;
+        }
+        .left-column {
+            flex: 1;
+            max-width: 620px;
+            transition: all 0.7s ease;
+        }
+        #scene-text {
+            font-size: 1.35em;
+            line-height: 1.45;
+            margin: 25px 0;
+            font-weight: 500;
+            min-height: 120px;
+            text-align: left;
+        }
+        .option-container {
+            max-width: 100%;
+        }
+        #phone-call {
+            position: sticky;
+            top: 40px;
+            width: 340px;
+            height: 580px;
+            background: #111;
+            border: 14px solid #222;
+            border-radius: 48px;
+            padding: 60px 20px 80px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4), inset 0 4px 20px rgba(255,255,255,0.05);
+            display: none;
+            opacity: 0;
+            transform: translateX(60px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+            overflow: hidden;
+            align-self: flex-start;
+        }
+        #phone-call.visible {
+            display: block;
+            opacity: 1;
+            transform: translateX(0);
+        }
+        #phone-call::before {
+            content: "";
+            position: absolute;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 30px;
+            background: #333;
+            border-radius: 20px;
+        }
+        #dialog-container {
+            height: 100%;
+            background: #000;
+            border-radius: 20px;
+            padding: 20px;
+            overflow-y: auto;
+            color: white;
+            display: flex;
+            flex-direction: column;
+        }
+        .message {
+            margin: 12px 0;
+            padding: 12px 16px;
+            border-radius: 20px;
+            max-width: 85%;
+            font-size: 1em;
+            line-height: 1.4;
+        }
+        .dispatcher-message {
+            background: #333;
+            align-self: flex-start;
+        }
+        .user-message {
+            background: #4caf50;
+            color: white;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .response-message {
+            background: #ff9800;
+            color: white;
+            align-self: flex-start;
+        }
+        .option {
+            display: block;
+            width: 100%;
+            margin: 12px 0;
+            padding: 16px 24px;
+            font-size: 1.1em;
+            background: #1e88e5;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-weight: 500;
+            text-align: left;
+        }
+        .option:hover {
+            background: #1565c0;
+            transform: translateY(-3px);
+        }
+        #result {
+            font-size: 1.4em;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 12px;
+            min-height: 40px;
+            opacity: 0;
+            transition: opacity 0.5s, transform 0.5s;
+            transform: translateY(20px);
+            text-align: center;
+        }
+        #result.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .success {
+            background: #e8f5e9;
+            color: #1b5e20;
+            border: 3px solid #4caf50;
+        }
+        .partial {
+            background: #fff3e0;
+            color: #ef6c00;
+            border: 3px solid #ff9800;
+        }
+        .fail {
+            background: #ffebee;
+            color: #b71c1c;
+            border: 3px solid #f44336;
+        }
+        #restart {
+            display: block;
+            margin: 30px auto 0;
+            padding: 18px 60px;
+            font-size: 1.3em;
+            background: #f57c00;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: none;
+        }
+        #restart:hover {
+            background: #ef6c00;
+        }
+    </style>
+</head>
+<body>
+<div id="game-container">
+    <h1>Спасательный путь</h1>
+    
+    <div class="main-content">
+        <div class="left-column">
+            <div id="scene-text"></div>
+            <div id="options" class="option-container"></div>
+        </div>
+        
+        <div id="phone-call">
+            <div id="dialog-container"></div>
+        </div>
+    </div>
+
+    <div id="result"></div>
+    <button id="restart">Начать заново</button>
+</div>
+
+<script>
+const scenes = {
+    start: {
+        text: "Привет! Ты — 13-летний школьник.<br><br>Тебе предстоит правильно выбирать службу и сообщать диспетчеру важную информацию.<br><br>Запомни номера:<br>• 112 — единый<br>• 101 — пожарные<br>• 102 — полиция<br>• 103 — скорая<br>• 104 — газовая служба<br>• 111 — помощь детям<br>• 150 — кризисная линия",
+        options: [{ text: "Начать игру", next: "scene1" }]
+    },
+    scene1: {
+        text: "Ты готовишь обед, и вдруг на плите загорается масло! Дым везде, огонь быстро распространяется. Что делать?",
+        options: [
+            { text: "Звонить 101 (пожарные)", next: "call101", isCorrect: true },
+            { text: "Звонить 103 (скорая)", next: "wrongService", isCorrect: false, correctNum: "101", service: "103 (скорая)" },
+            { text: "Ничего не делать", next: "failGeneric", isCorrect: false }
+        ]
+    },
+    call101: {
+        text: "Ты звонишь в 101.",
+        showPhone: true,
+        service: "101 (пожарные)",
+        options: [
+            { text: "Моё имя {Твоё имя}, адрес ул. Абая 15, кв. 42, пожар на кухне, огонь на плите!", next: "success1", isCorrect: true, userText: "Моё имя {Твоё имя}, адрес ул. Абая 15, кв. 42, пожар на кухне, огонь на плите!" },
+            { text: "Короче приезжайте скорее!", next: "failCall", isCorrect: false, userText: "Короче приезжайте скорее!" },
+            { text: "Это шутка, ха-ха", next: "failCall", isCorrect: false, userText: "Это шутка, ха-ха" }
+        ]
+    },
+    scene2: {
+        text: "Твой друг упал с велосипеда, сильно ударился головой, кровь из раны, он плохо реагирует. Что делать?",
+        options: [
+            { text: "Звонить 103 (скорая)", next: "call103", isCorrect: true },
+            { text: "Звонить 102 (полиция)", next: "wrongService", isCorrect: false, correctNum: "103", service: "102 (полиция)" },
+            { text: "Звонить 112", next: "call112", isCorrect: "partial" }
+        ]
+    },
+    call103: {
+        text: "Ты звонишь в 103.",
+        showPhone: true,
+        service: "103 (скорая)",
+        options: [
+            { text: "Моё имя {Твоё имя}, адрес парк Победы, у фонтана, друг упал с велосипеда, кровь из головы!", next: "success2", isCorrect: true, userText: "Моё имя {Твоё имя}, адрес парк Победы, у фонтана, друг упал с велосипеда, кровь из головы!" },
+            { text: "Приезжайте быстро, там плохо!", next: "failCall", isCorrect: false, userText: "Приезжайте быстро, там плохо!" },
+            { text: "Это шутка", next: "failCall", isCorrect: false, userText: "Это шутка" }
+        ]
+    },
+    call112: {
+        text: "Ты звонишь в 112.",
+        showPhone: true,
+        service: "112 (единый)",
+        options: [
+            { text: "Моё имя {Твоё имя}, адрес парк Победы, у фонтана, друг упал с велосипеда, кровь из головы!", next: "partial2", isCorrect: "partial", userText: "Моё имя {Твоё имя}, адрес парк Победы, у фонтана, друг упал с велосипеда, кровь из головы!" },
+            { text: "Приезжайте скорее!", next: "failCall", isCorrect: false, userText: "Приезжайте скорее!" },
+            { text: "Это проверка", next: "failCall", isCorrect: false, userText: "Это проверка" }
+        ]
+    },
+    scene3: {
+        text: "В квартире появился сильный запах газа, слышишь шипение из трубы, кружится голова. Что делать?",
+        options: [
+            { text: "Звонить 104 (газовая служба)", next: "call104", isCorrect: true },
+            { text: "Звонить 101 (пожарные)", next: "wrongService", isCorrect: false, correctNum: "104", service: "101 (пожарные)" },
+            { text: "Открыть окна и ждать", next: "failGeneric", isCorrect: false }
+        ]
+    },
+    call104: {
+        text: "Ты звонишь в 104.",
+        showPhone: true,
+        service: "104 (газовая служба)",
+        options: [
+            { text: "Моё имя {Твоё имя}, адрес ул. Абая 15, кв. 42, сильный запах газа, шипение из трубы!", next: "success3", isCorrect: true, userText: "Моё имя {Твоё имя}, адрес ул. Абая 15, кв. 42, сильный запах газа, шипение из трубы!" },
+            { text: "Газом пахнет, приезжайте!", next: "failCall", isCorrect: false, userText: "Газом пахнет, приезжайте!" },
+            { text: "Шутка, проверка", next: "failCall", isCorrect: false, userText: "Шутка, проверка" }
+        ]
+    },
+    scene4: {
+        text: "Ты увидел, как в подъезде незнакомый человек выносит чужой велосипед. Что делать?",
+        options: [
+            { text: "Звонить 102 (полиция)", next: "call102", isCorrect: true },
+            { text: "Звонить 111", next: "wrongService", isCorrect: false, correctNum: "102", service: "111 (доверия)" },
+            { text: "Побежать за вором", next: "failGeneric", isCorrect: false }
+        ]
+    },
+    call102: {
+        text: "Ты звонишь в 102.",
+        showPhone: true,
+        service: "102 (полиция)",
+        options: [
+            { text: "Моё имя {Твоё имя}, адрес ул. Победы 8, подъезд 2, вор выносит велосипед, синяя куртка!", next: "success4", isCorrect: true, userText: "Моё имя {Твоё имя}, адрес ул. Победы 8, подъезд 2, вор выносит велосипед, синяя куртка!" },
+            { text: "Скорее приезжайте!", next: "failCall", isCorrect: false, userText: "Скорее приезжайте!" },
+            { text: "Это розыгрыш", next: "failCall", isCorrect: false, userText: "Это розыгрыш" }
+        ]
+    },
+    scene5: {
+        text: "Ты проиграл в онлайн-ставки деньги родителей, боишься идти домой, в голове плохие мысли. Что делать?",
+        options: [
+            { text: "Звонить 111 (доверия детям)", next: "call111", isCorrect: true },
+            { text: "Звонить 150 (кризисная линия)", next: "call150", isCorrect: true },
+            { text: "Спрятаться и продолжать играть", next: "fail5", isCorrect: false }
+        ]
+    },
+    call111: {
+        text: "Ты звонишь на 111.",
+        showPhone: true,
+        service: "111 (доверия детям)",
+        options: [
+            { text: "Моё имя {Твоё имя}, я боюсь идти домой из-за проигрыша, мне очень плохо...", next: "success5", isCorrect: true, userText: "Моё имя {Твоё имя}, я боюсь идти домой из-за проигрыша, мне очень плохо..." },
+            { text: "Мне плохо, помогите", next: "failCall", isCorrect: false, userText: "Мне плохо, помогите" },
+            { text: "Это шутка", next: "failCall", isCorrect: false, userText: "Это шутка" }
+        ]
+    },
+    call150: {
+        text: "Ты звонишь на 150.",
+        showPhone: true,
+        service: "150 (кризисная линия)",
+        options: [
+            { text: "Моё имя {Твоё имя}, я в трудной ситуации, боюсь родителей, мысли плохие...", next: "success5", isCorrect: true, userText: "Моё имя {Твоё имя}, я в трудной ситуации, боюсь родителей, мысли плохие..." },
+            { text: "Приезжайте скорее", next: "failCall", isCorrect: false, userText: "Приезжайте скорее" },
+            { text: "Проверка линии", next: "failCall", isCorrect: false, userText: "Проверка линии" }
+        ]
+    },
+    success1: { text: "Отлично! Пожарные приехали быстро. Дом спасён.", options: [{ text: "Далее", next: "scene2" }] },
+    success2: { text: "Молодец! Скорая помощь приехала вовремя. Другу оказали помощь.", options: [{ text: "Далее", next: "scene3" }] },
+    partial2: { text: "Хорошо, 112 перенаправил на скорую. Но лучше сразу звонить 103 — это на пару минут быстрее.", options: [{ text: "Далее", next: "scene3" }] },
+    success3: { text: "Газовики быстро приехали и устранили утечку. Ты спас подъезд!", options: [{ text: "Далее", next: "scene4" }] },
+    success4: { text: "Полиция приехала и задержала вора. Велосипед вернули владельцу.", options: [{ text: "Далее", next: "scene5" }] },
+    success5: { text: "Ты молодец, что позвонил! Психолог помог тебе успокоиться и найти выход.", options: [{ text: "Завершить", next: "win" }] },
+    wrongService: {
+        text: "Диспетчер ответил: «Вы обратились не в ту экстренную службу».<br>Время потеряно...",
+        showPhone: true,
+        options: [{ text: "Вернуться и выбрать правильную службу", next: "scene-repeat" }]
+    },
+    failCall: {
+        text: "Диспетчер не принял вызов: «Не балуйтесь!» или «Я не понимаю, где вы!».<br>Помощь не приедет.",
+        options: [{ text: "Попробовать вызвать еще раз", next: "scene-repeat" }]
+    },
+    failGeneric: {
+        text: "Это был опасный выбор. Ситуация вышла из-под контроля.",
+        options: [{ text: "Попробовать эту ситуацию заново", next: "scene-repeat" }]
+    },
+    fail5: {
+        text: "Ты продолжил играть — долги выросли, а проблема только усугубилась.",
+        options: [{ text: "Попробовать заново", next: "scene5" }]
+    },
+    win: {
+        text: "<strong>Поздравляю!</strong><br>Ты успешно прошел все испытания.<br>Ты знаешь номера экстренных служб и как правильно вести диалог. Это может спасти жизнь!",
+        options: []
+    }
+};
+
+let currentSceneKey = "start";
+let lastValidSceneKey = "start";
+
+function updateResult(type = "success") {
+    const resultDiv = document.getElementById("result");
+    resultDiv.classList.remove("show", "success", "partial", "fail");
+    void resultDiv.offsetWidth;
+
+    if (type === "success") {
+        resultDiv.innerHTML = "✔ ПРАВИЛЬНО";
+        resultDiv.classList.add("success");
+        document.body.style.background = "linear-gradient(to bottom, #e8f5e9, #a5d6a7)";
+    } else if (type === "partial") {
+        resultDiv.innerHTML = "⚠ НЕ СОВСЕМ ПРАВИЛЬНО";
+        resultDiv.classList.add("partial");
+        document.body.style.background = "linear-gradient(to bottom, #fff3e0, #ffe0b2)";
+    } else {
+        resultDiv.innerHTML = "✖ НЕПРАВИЛЬНО";
+        resultDiv.classList.add("fail");
+        document.body.style.background = "linear-gradient(to bottom, #ffebee, #ef9a9a)";
+    }
+    resultDiv.classList.add("show");
+}
+
+function clearResult() {
+    const resultDiv = document.getElementById("result");
+    resultDiv.classList.remove("show", "success", "partial", "fail");
+    resultDiv.innerHTML = "";
+    document.body.style.background = "linear-gradient(to bottom, #e3f2fd, #bbdefb)";
+}
+
+function showScene(sceneKey) {
+    if (sceneKey === "scene-repeat") sceneKey = lastValidSceneKey;
+    currentSceneKey = sceneKey;
+
+    if (!sceneKey.includes("fail") && !sceneKey.includes("wrong") && !sceneKey.includes("success") && sceneKey !== "win") {
+        lastValidSceneKey = sceneKey;
+        clearResult();  // ← очищаем результат при переходе к новой основной сцене
+    }
+
+    const scene = scenes[sceneKey];
+    const sceneTextDiv = document.getElementById("scene-text");
+    const optionsDiv = document.getElementById("options");
+    const phoneDiv = document.getElementById("phone-call");
+    const dialogDiv = document.getElementById("dialog-container");
+
+    sceneTextDiv.innerHTML = scene.text.replace("{Твоё имя}", "Алексей"); // можно сделать ввод имени позже
+    optionsDiv.innerHTML = "";
+
+    if (scene.showPhone) {
+        phoneDiv.classList.add("visible");
+        const serviceName = scene.service || "службу";
+        dialogDiv.innerHTML = `<div class="message dispatcher-message">Вы позвонили в ${serviceName}. Что у вас случилось?</div>`;
+    } else {
+        phoneDiv.classList.remove("visible");
+        dialogDiv.innerHTML = "";
+    }
+
+    scene.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = opt.text;
+        btn.onclick = () => {
+            if (scene.showPhone && opt.userText) {
+                dialogDiv.innerHTML += `<div class="message user-message">${opt.userText}</div>`;
+                dialogDiv.scrollTop = dialogDiv.scrollHeight;
+
+                Array.from(optionsDiv.children).forEach(b => b.style.pointerEvents = "none");
+
+                setTimeout(() => {
+                    const correctness = opt.isCorrect;
+                    let resultType = "fail";
+
+                    if (correctness === true) resultType = "success";
+                    else if (correctness === "partial") resultType = "partial";
+
+                    updateResult(resultType);
+
+                    const reply = (correctness === true || correctness === "partial")
+                        ? "Вызов принят, машина выезжает!"
+                        : "Мы не можем вам помочь, звоните в другую службу или говорите чётко!";
+
+                    dialogDiv.innerHTML += `<div class="message response-message">${reply}</div>`;
+                    dialogDiv.scrollTop = dialogDiv.scrollHeight;
+
+                    setTimeout(() => {
+                        showScene(opt.next);
+                    }, 1800);
+                }, 1000);
+            } else {
+                if (opt.hasOwnProperty('isCorrect')) {
+                    const correctness = opt.isCorrect;
+                    let resultType = "fail";
+                    if (correctness === true) resultType = "success";
+                    else if (correctness === "partial") resultType = "partial";
+                    updateResult(resultType);
+                }
+                showScene(opt.next);
+            }
+        };
+        optionsDiv.appendChild(btn);
+    });
+
+    document.getElementById("restart").style.display = (sceneKey === "win") ? "block" : "none";
+}
+
+document.getElementById("restart").onclick = () => {
+    clearResult();
+    showScene("start");
+};
+
+// Старт
+showScene("start");
+</script>
+</body>
+</html>
